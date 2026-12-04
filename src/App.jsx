@@ -69,12 +69,14 @@ export default function App() {
     return localStorage.getItem('trynova_theme') || 'light';
   });
 
-  // Autenticação temporariamente desabilitada para preview (mantém dados e sessão se existir)
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  // Autenticação (Sessão por aba: encerra automaticamente ao fechar a aba)
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    return !!sessionStorage.getItem('trynova_session');
+  });
 
   const [user, setUser] = useState(() => {
     const session = sessionStorage.getItem('trynova_session');
-    return session ? JSON.parse(session) : { name: 'Administrador', role: 'Administrador', username: 'admin' };
+    return session ? JSON.parse(session) : null;
   });
 
   // Gerenciador de Toasts (com deduplicação automática)

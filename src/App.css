@@ -643,12 +643,29 @@
   gap: 1rem;
 }
 
-.col-span-4 { grid-column: span 4; }
-.col-span-5 { grid-column: span 5; }
-.col-span-6 { grid-column: span 6; }
-.col-span-7 { grid-column: span 7; }
-.col-span-8 { grid-column: span 8; }
-.col-span-12 { grid-column: span 12; }
+.col-span-4 {
+  grid-column: span 4;
+}
+
+.col-span-5 {
+  grid-column: span 5;
+}
+
+.col-span-6 {
+  grid-column: span 6;
+}
+
+.col-span-7 {
+  grid-column: span 7;
+}
+
+.col-span-8 {
+  grid-column: span 8;
+}
+
+.col-span-12 {
+  grid-column: span 12;
+}
 
 .panel-header {
   display: flex;
@@ -727,9 +744,17 @@
   transition: width 0.4s ease;
 }
 
-.bar-fill.success { background-color: var(--color-success); }
-.bar-fill.info { background-color: var(--color-info); }
-.bar-fill.warning { background-color: var(--color-warning); }
+.bar-fill.success {
+  background-color: var(--color-success);
+}
+
+.bar-fill.info {
+  background-color: var(--color-info);
+}
+
+.bar-fill.warning {
+  background-color: var(--color-warning);
+}
 
 /* --------------------------------------------------------------------------
    3.5. CABEÇALHO DE PÁGINAS & TOOLBAR
@@ -1382,10 +1407,21 @@
   animation: slideUp 0.2s ease-out;
 }
 
-.toast-success { border-left-color: var(--color-success); }
-.toast-error { border-left-color: var(--color-danger); }
-.toast-warning { border-left-color: var(--color-warning); }
-.toast-info { border-left-color: var(--color-info); }
+.toast-success {
+  border-left-color: var(--color-success);
+}
+
+.toast-error {
+  border-left-color: var(--color-danger);
+}
+
+.toast-warning {
+  border-left-color: var(--color-warning);
+}
+
+.toast-info {
+  border-left-color: var(--color-info);
+}
 
 /* --------------------------------------------------------------------------
    10. TELA DE LOGIN (CLEAN CORPORATIVO)
@@ -1550,17 +1586,33 @@
    12. ANIMAÇÕES & RESPONSIVIDADE
    -------------------------------------------------------------------------- */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (max-width: 1024px) {
-  .col-span-4, .col-span-5, .col-span-7, .col-span-8 {
+
+  .col-span-4,
+  .col-span-5,
+  .col-span-7,
+  .col-span-8 {
     grid-column: span 12;
   }
 }
@@ -1902,12 +1954,22 @@
   justify-content: center;
 }
 
-.desktop-only-view { display: block; }
-.mobile-only-view { display: none; }
+.desktop-only-view {
+  display: block;
+}
+
+.mobile-only-view {
+  display: none;
+}
 
 @media (max-width: 768px) {
-  .desktop-only-view { display: none; }
-  .mobile-only-view { display: block; }
+  .desktop-only-view {
+    display: none;
+  }
+
+  .mobile-only-view {
+    display: block;
+  }
 }
 
 /* Status Chips, Links & Audit Timeline */
@@ -2406,5 +2468,184 @@
   .stock-cat-nav-item {
     width: auto;
     gap: 0.45rem;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   LOGIN SPLIT-SCREEN CORPORATIVO
+   -------------------------------------------------------------------------- */
+.login-split-root {
+  min-height: 100vh;
+  width: 100vw;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  background-color: var(--bg-card);
+}
+
+.login-split-brand {
+  position: relative;
+  background: linear-gradient(145deg, #0b1329 0%, #172554 55%, #1d4ed8 100%);
+  color: #ffffff;
+  padding: 3rem 3.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.login-split-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+
+.login-split-brand-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  height: 100%;
+  justify-content: space-between;
+}
+
+.login-split-logo img {
+  height: 36px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.login-split-pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-full);
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e0f2fe;
+  margin-bottom: 1rem;
+}
+
+.login-split-hero h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.85rem;
+}
+
+.login-split-hero p {
+  font-size: 0.95rem;
+  color: rgba(226, 232, 240, 0.85);
+  line-height: 1.6;
+}
+
+.login-split-features {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.login-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.login-feature-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #93c5fd;
+  flex-shrink: 0;
+}
+
+.login-feature-item strong {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.login-feature-item span {
+  display: block;
+  font-size: 0.8rem;
+  color: rgba(203, 213, 225, 0.85);
+  margin-top: 0.15rem;
+}
+
+.login-split-footer {
+  font-size: 0.76rem;
+  color: rgba(203, 213, 225, 0.65);
+}
+
+.login-split-form-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 2rem;
+  background-color: var(--bg-app);
+}
+
+.login-split-form-box {
+  width: 100%;
+  max-width: 400px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  padding: 2.25rem 2rem;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.login-mobile-brand {
+  display: none;
+  justify-content: center;
+}
+
+.login-mobile-brand img {
+  height: 32px;
+  object-fit: contain;
+}
+
+.login-form-header h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.login-form-header p {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 960px) {
+  .login-split-root {
+    grid-template-columns: 1fr;
+  }
+
+  .login-split-brand {
+    display: none;
+  }
+
+  .login-mobile-brand {
+    display: flex;
   }
 }
