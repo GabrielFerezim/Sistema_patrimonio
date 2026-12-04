@@ -80,5 +80,5 @@ export const logoutMsal = async () => {
     for (const account of accounts) {
       await msalInstance.clearCache().catch(() => {});
     }
-  } catch (_) {}
+  } catch (err) { console.warn('Erro ao limpar sessão MSAL:', err); }
 };

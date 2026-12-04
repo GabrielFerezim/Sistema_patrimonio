@@ -3,12 +3,12 @@ import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import ToastContainer from './ToastContainer';
 
-export default function Layout({ 
-  children, 
-  activeTab, 
-  setActiveTab, 
-  onLogout, 
-  theme, 
+export default function Layout({
+  children,
+  activeTab,
+  setActiveTab,
+  onLogout,
+  theme,
   toggleTheme,
   user,
   onAddNewAsset,
@@ -18,11 +18,9 @@ export default function Layout({
 }) {
   return (
     <div className="layout-root">
-      {/* Sistema de Notificações Toast Global */}
       <ToastContainer toasts={toasts} onDismiss={onDismissToast} />
 
       <div className="layout-body">
-        {/* Barra Lateral / Sidebar */}
         <Sidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
@@ -33,9 +31,7 @@ export default function Layout({
           user={user}
         />
 
-        {/* Área Principal */}
         <div className="layout-content-wrapper">
-          {/* Barra Superior TopBar */}
           <TopBar
             activeTab={activeTab}
             theme={theme}
@@ -46,9 +42,10 @@ export default function Layout({
             totalAssetsCount={assetCounts ? assetCounts.total : 0}
           />
 
-          {/* Conteúdo Dinâmico da Página */}
           <main className="layout-main-content">
-            {children}
+            <div className="layout-main-inner">
+              {children}
+            </div>
           </main>
         </div>
       </div>

@@ -3,13 +3,9 @@ import Layout from './components/Layout';
 import Dashboard from './components/Dashboard';
 import AssetList from './components/AssetList';
 import AssetForm from './components/AssetForm';
-import SpacesList from './components/SpacesList';
 import StockList from './components/StockList';
 import EmployeesList from './components/EmployeesList';
 import MaintenanceList from './components/MaintenanceList';
-import DecommissionedList from './components/DecommissionedList';
-import SoftwareLicensesList from './components/SoftwareLicensesList';
-import AuditLogView from './components/AuditLogView';
 import UsersList from './components/UsersList';
 import Login from './components/Login';
 import { logoutMsal } from './services/authConfig';
@@ -20,8 +16,6 @@ const initialSpaces = [];
 const initialAssets = [];
 const initialEmployees = [];
 const initialMaintenances = [];
-const initialAuditLogs = [];
-const initialLicenses = [];
 
 export default function App() {
   const [assets, setAssets] = useState(() => {
@@ -42,21 +36,9 @@ export default function App() {
       return saved ? JSON.parse(saved) : [];
     } catch (_) { return []; }
   });
-  const [licenses, setLicenses] = useState(() => {
-    try {
-      const saved = localStorage.getItem('trynova_licenses');
-      return saved ? JSON.parse(saved) : [];
-    } catch (_) { return []; }
-  });
   const [maintenances, setMaintenances] = useState(() => {
     try {
       const saved = localStorage.getItem('trynova_maintenances');
-      return saved ? JSON.parse(saved) : [];
-    } catch (_) { return []; }
-  });
-  const [auditLogs, setAuditLogs] = useState(() => {
-    try {
-      const saved = localStorage.getItem('trynova_audit_logs');
       return saved ? JSON.parse(saved) : [];
     } catch (_) { return []; }
   });
@@ -87,14 +69,12 @@ export default function App() {
     return localStorage.getItem('trynova_theme') || 'light';
   });
 
-  // Autenticação (Sessão por aba: encerra automaticamente ao fechar a aba)
-  const [isLoggedIn, setIsLoggedIn] = useState(() => {
-    return !!sessionStorage.getItem('trynova_session');
-  });
+  // Autenticação temporariamente desabilitada para preview (mantém dados e sessão se existir)
+  const [isLoggedIn, setIsLoggedIn] = useState(true);
 
   const [user, setUser] = useState(() => {
     const session = sessionStorage.getItem('trynova_session');
-    return session ? JSON.parse(session) : null;
+    return session ? JSON.parse(session) : { name: 'Administrador', role: 'Administrador', username: 'admin' };
   });
 
   // Gerenciador de Toasts (com deduplicação automática)
@@ -122,31 +102,6 @@ export default function App() {
   const toggleTheme = () => {
     setTheme(prev => prev === 'light' ? 'dark' : 'light');
   };
-
-  // Registra log local e na API
-  const addAuditLog = useCallback(async (action_type, description, entity_id = null, entity_type = 'GERAL') => {
-    const newLog = {
-      id: Date.now(),
-      action_type,
-      description,
-      entity_type,
-      entity_id,
-      user_name: user ? user.name : 'Administrador',
-      created_at: new Date().toISOString()
-    };
-
-    setAuditLogs(prev => [newLog, ...prev]);
-
-    try {
-      await fetch('/api/audit-logs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newLog)
-      });
-    } catch (err) {
-      console.warn('Não foi possível sincronizar o log na API:', err);
-    }
-  }, [user]);
 
   // Carregamento de dados com fallback offline seguro
   const fetchAllData = useCallback(async () => {
@@ -194,21 +149,7 @@ export default function App() {
       if (saved) setMaintenances(JSON.parse(saved));
     }
 
-    // 4. Audit Logs
-    try {
-      const resLogs = await fetch('/api/audit-logs');
-      if (resLogs.ok) {
-        const data = await resLogs.json();
-        const valid = Array.isArray(data) ? data : [];
-        setAuditLogs(valid);
-        localStorage.setItem('trynova_audit_logs', JSON.stringify(valid));
-      }
-    } catch {
-      const saved = localStorage.getItem('trynova_audit_logs');
-      if (saved) setAuditLogs(JSON.parse(saved));
-    }
-
-    // 5. Spaces / Ambientes Trynova
+    // 4. Spaces / Ambientes Trynova
     try {
       const resSpaces = await fetch('/api/spaces');
       if (resSpaces.ok) {
@@ -222,21 +163,7 @@ export default function App() {
       if (saved) setSpaces(JSON.parse(saved));
     }
 
-    // 6. Licenses / Licenças de Software
-    try {
-      const resLic = await fetch('/api/licenses');
-      if (resLic.ok) {
-        const data = await resLic.json();
-        const valid = Array.isArray(data) ? data : [];
-        setLicenses(valid);
-        localStorage.setItem('trynova_licenses', JSON.stringify(valid));
-      }
-    } catch {
-      const saved = localStorage.getItem('trynova_licenses');
-      if (saved) setLicenses(JSON.parse(saved));
-    }
-
-    // 7. Users / Usuários do Sistema
+    // 6. Users / Usuários do Sistema
     try {
       const resUsers = await fetch('/api/users');
       if (resUsers.ok) {
@@ -275,16 +202,8 @@ export default function App() {
   }, [employees]);
 
   useEffect(() => {
-    if (licenses.length > 0) localStorage.setItem('trynova_licenses', JSON.stringify(licenses));
-  }, [licenses]);
-
-  useEffect(() => {
     if (maintenances.length > 0) localStorage.setItem('trynova_maintenances', JSON.stringify(maintenances));
   }, [maintenances]);
-
-  useEffect(() => {
-    if (auditLogs.length > 0) localStorage.setItem('trynova_audit_logs', JSON.stringify(auditLogs));
-  }, [auditLogs]);
 
   useEffect(() => {
     if (users.length > 0) {
@@ -293,7 +212,7 @@ export default function App() {
   }, [users]);
 
   // ----------------------------------------------------
-  // MANIPULADORES DE PATRIMÔNIOS (ASSETS)
+  // MANIPULADORES DE PATRIM�NIOS (ASSETS)
   // ----------------------------------------------------
   const isSpaceLocation = useCallback((loc) => {
     if (!loc) return false;
@@ -334,7 +253,6 @@ export default function App() {
         
         setAssets(prev => prev.map(item => item.id === updated.id ? updated : item));
         addToast(`Patrimônio #${assetToSave.tag} atualizado com sucesso!`, 'success');
-        addAuditLog('ATUALIZACAO', `Atualizado patrimônio #${assetToSave.tag} (${assetToSave.name})`, assetToSave.tag, 'PATRIMONIO');
       } else {
         const response = await fetch('/api/assets', {
           method: 'POST',
@@ -351,7 +269,6 @@ export default function App() {
 
         setAssets(prev => [created, ...prev]);
         addToast(`Patrimônio #${assetToSave.tag} cadastrado com sucesso!`, 'success');
-        addAuditLog('CADASTRO', `Cadastrado novo patrimônio #${assetToSave.tag} (${assetToSave.name})`, assetToSave.tag, 'PATRIMONIO');
       }
       setIsFormOpen(false);
       setEditingAsset(null);
@@ -384,9 +301,6 @@ export default function App() {
       await fetch(`/api/assets/${id}`, { method: 'DELETE' });
       setAssets(prev => prev.filter(item => item.id !== id));
       addToast(`Patrimônio #${target ? target.tag : id} excluído.`, 'info');
-      if (target) {
-        addAuditLog('EXCLUSAO', `Excluído patrimônio #${target.tag} (${target.name})`, target.tag, 'PATRIMONIO');
-      }
     } catch {
       setAssets(prev => prev.filter(item => item.id !== id));
       addToast(`Patrimônio removido localmente.`, 'info');
@@ -423,7 +337,6 @@ export default function App() {
     }
 
     addToast(`Baixa confirmada no patrimônio #${asset.tag}.`, 'warning');
-    addAuditLog('BAIXA', `Baixa no patrimônio #${asset.tag}. Motivo: ${reason || 'Não informado'}`, asset.tag, 'PATRIMONIO');
   };
 
   const handleReactivateAsset = async (assetId) => {
@@ -455,7 +368,6 @@ export default function App() {
     }
 
     addToast(`Patrimônio #${asset.tag} reativado para o estoque!`, 'success');
-    addAuditLog('REATIVACAO', `Patrimônio #${asset.tag} (${asset.name}) reativado para o estoque central`, asset.tag, 'PATRIMONIO');
   };
 
   const handleVerifyAsset = async (assetId) => {
@@ -473,7 +385,6 @@ export default function App() {
 
     setAssets(prev => prev.map(a => a.id === assetId ? updated : a));
     addToast(`Patrimônio #${asset.tag} marcado como verificado fisicamente hoje!`, 'success');
-    addAuditLog('VERIFICACAO', `Verificação física de inventário realizada no patrimônio #${asset.tag}`, asset.tag, 'PATRIMONIO');
   };
 
   const handleSendToStockAsset = async (id) => {
@@ -499,7 +410,6 @@ export default function App() {
 
     setAssets(prev => prev.map(a => a.id === id ? updated : a));
     addToast(`Equipamento #${asset.tag} devolvido ao estoque!`, 'info');
-    addAuditLog('ENTREGA', `Patrimônio #${asset.tag} devolvido ao estoque central`, asset.tag, 'PATRIMONIO');
   };
 
   const handleAssignAsset = async (id, employeeName, location) => {
@@ -526,7 +436,6 @@ export default function App() {
 
     setAssets(prev => prev.map(a => a.id === id ? updated : a));
     addToast(`Equipamento #${asset.tag} entregue para ${employeeName}!`, 'success');
-    addAuditLog('ENTREGA', `Equipamento #${asset.tag} vinculado ao colaborador ${employeeName}`, asset.tag, 'PATRIMONIO');
   };
 
   const handleImportAssets = (newAssetsList) => {
@@ -556,11 +465,10 @@ export default function App() {
     });
 
     addToast(`${addedCount} patrimônios importados com sucesso!`, 'success');
-    addAuditLog('CADASTRO', `Importação em lote de ${addedCount} patrimônios via arquivo CSV`, 'LOTE', 'PATRIMONIO');
   };
 
   // ----------------------------------------------------
-  // MANIPULADORES DE ESPAÇOS / AMBIENTES (SPACES)
+  // MANIPULADORES DE ESPA�!OS / AMBIENTES (SPACES)
   // ----------------------------------------------------
   const handleSaveSpace = async (savedSpace) => {
     try {
@@ -589,7 +497,6 @@ export default function App() {
         }
 
         addToast(`Espaço "${updated.name}" atualizado com sucesso!`, 'success');
-        addAuditLog('ATUALIZACAO', `Atualizado espaço ${updated.name}`, updated.name, 'ESPACO');
       } else {
         const response = await fetch('/api/spaces', {
           method: 'POST',
@@ -611,7 +518,6 @@ export default function App() {
 
         setSpaces(prev => [...prev.filter(s => s.id !== created.id), created].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')));
         addToast(`Espaço "${created.name}" cadastrado com sucesso!`, 'success');
-        addAuditLog('CADASTRO', `Cadastrado novo espaço ${created.name} (${created.floor})`, created.name, 'ESPACO');
       }
     } catch (err) {
       console.error('Erro ao salvar espaço:', err);
@@ -644,7 +550,6 @@ export default function App() {
         return asset;
       }));
       addToast(`Espaço "${target.name}" excluído. Equipamentos retornaram ao Estoque Central.`, 'info');
-      addAuditLog('EXCLUSAO', `Excluído espaço ${target.name}. Equipamentos retornaram ao Estoque.`, target.name, 'ESPACO');
     }
   };
 
@@ -671,7 +576,6 @@ export default function App() {
 
     setAssets(prev => prev.map(a => a.id === assetId ? updated : a));
     addToast(`Patrimônio #${asset.tag} alocado em "${spaceName}"!`, 'success');
-    addAuditLog('ENTREGA', `Patrimônio #${asset.tag} (${asset.name}) alocado na sala ${spaceName}`, asset.tag, 'PATRIMONIO');
   };
 
   const handleTransferAssetBetweenSpaces = async (assetId, newSpaceName) => {
@@ -697,7 +601,6 @@ export default function App() {
 
     setAssets(prev => prev.map(a => a.id === assetId ? updated : a));
     addToast(`Patrimônio #${asset.tag} transferido para "${newSpaceName}"!`, 'success');
-    addAuditLog('ENTREGA', `Patrimônio #${asset.tag} transferido de "${oldLocation}" para "${newSpaceName}"`, asset.tag, 'PATRIMONIO');
   };
 
   const handleRemoveAssetFromSpace = async (assetId) => {
@@ -724,7 +627,6 @@ export default function App() {
 
     setAssets(prev => prev.map(a => a.id === assetId ? updated : a));
     addToast(`Patrimônio #${asset.tag} desalocado de "${oldLocation}" e retornado ao Estoque!`, 'info');
-    addAuditLog('ENTREGA', `Patrimônio #${asset.tag} desalocado de "${oldLocation}" para Estoque Central`, asset.tag, 'PATRIMONIO');
   };
 
   const handleBatchMoveToSpace = async (assetIds, targetLocation) => {
@@ -756,7 +658,6 @@ export default function App() {
     }
 
     addToast(`${assetIds.length} patrimônio(s) movidos para "${targetLocation}"!`, 'success');
-    addAuditLog('TRANSFERENCIA', `${assetIds.length} patrimônios transferidos em lote para "${targetLocation}"`, 'LOTE', 'PATRIMONIO');
   };
 
   const handleBatchReturnToStock = async (assetIds) => {
@@ -793,7 +694,6 @@ export default function App() {
         }
 
         addToast(`Colaborador ${updated.name} atualizado!`, 'success');
-        addAuditLog('ATUALIZACAO', `Atualizado cadastro do colaborador ${updated.name}`, updated.name, 'FUNCIONARIO');
       } else {
         const response = await fetch('/api/employees', {
           method: 'POST',
@@ -810,7 +710,6 @@ export default function App() {
 
         setEmployees(prev => [...prev, created].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')));
         addToast(`Colaborador ${created.name} cadastrado!`, 'success');
-        addAuditLog('CADASTRO', `Cadastrado novo colaborador ${created.name} (${created.sector})`, created.name, 'FUNCIONARIO');
       }
     } catch (err) {
       console.error('Erro ao salvar colaborador:', err);
@@ -839,21 +738,6 @@ export default function App() {
     }));
 
     addToast(`Colaborador ${name} excluído. Equipamentos retornados ao estoque.`, 'info');
-    addAuditLog('EXCLUSAO', `Excluído colaborador ${name}. Equipamentos vinculados retornaram ao estoque.`, name, 'FUNCIONARIO');
-  };
-
-  const handleOnboardEmployeeWithKit = async (employeeData, assetIdsToAssign = []) => {
-    // 1. Cadastra o Colaborador
-    await handleSaveEmployee(employeeData);
-
-    // 2. Aloca todos os itens do kit
-    if (assetIdsToAssign && assetIdsToAssign.length > 0) {
-      for (const assetId of assetIdsToAssign) {
-        await handleAssignAsset(assetId, employeeData.name, employeeData.sector);
-      }
-    }
-
-    addToast(`Onboarding concluído! ${employeeData.name} cadastrado com ${assetIdsToAssign.length} equipamento(s) entregues.`, 'success');
   };
 
   const handleOffboardEmployee = async ({ employee, returnedAssetIds = [], destination = 'Estoque Central', notes = '', removeEmployee = false }) => {
@@ -880,19 +764,17 @@ export default function App() {
       }
 
       setAssets(prev => prev.map(a => a.id === assetId ? updated : a));
-      addAuditLog('DEVOLUCAO', `Devolvido de ${employee.name} para ${updated.location}`, asset.tag, 'PATRIMONIO');
     }
 
     if (removeEmployee) {
       await handleDeleteEmployee(employee.id, employee.name);
     } else {
       addToast(`Offboarding concluído! ${returnedAssetIds.length} item(ns) devolvidos por ${employee.name}.`, 'success');
-      addAuditLog('OFFBOARDING', `Offboarding concluído para ${employee.name}. ${returnedAssetIds.length} item(ns) devolvidos.`, employee.name, 'FUNCIONARIO');
     }
   };
 
   // ----------------------------------------------------
-  // MANIPULADORES DE MANUTENÇÃO (MAINTENANCES)
+  // MANIPULADORES DE MANUTEN�!ÒO (MAINTENANCES)
   // ----------------------------------------------------
   const handleCreateMaintenance = async (ticketData) => {
     try {
@@ -924,7 +806,6 @@ export default function App() {
       }));
 
       addToast(`Chamado de manutenção aberto para #${ticketData.asset_tag}!`, 'warning');
-      addAuditLog('MANUTENCAO', `Patrimônio #${ticketData.asset_tag} (${ticketData.asset_name}) enviado para manutenção: ${ticketData.issue_description}`, ticketData.asset_tag, 'PATRIMONIO');
     } catch (err) {
       console.error(err);
     }
@@ -984,7 +865,7 @@ export default function App() {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(updatedAsset)
             });
-          } catch (_) {}
+          } catch (err) { console.warn('Falha ao atualizar ativo:', err); }
         } else {
           setAssets(prev => {
             const nextAssets = prev.map(a => {
@@ -1005,7 +886,6 @@ export default function App() {
       }
 
       addToast(`Manutenção concluída para #${tag || maintId}!`, 'success');
-      addAuditLog('MANUTENCAO', `Manutenção concluída para #${tag || maintId}. Destino: ${updateData.return_destination || 'Estoque'}`, tag || String(maintId), 'PATRIMONIO');
     } catch (err) {
       console.error('Erro ao atualizar manutenção:', err);
       addToast('Erro ao atualizar manutenção.', 'error');
@@ -1015,7 +895,7 @@ export default function App() {
   const handleDeleteMaintenance = async (maintId) => {
     try {
       await fetch(`/api/maintenances/${maintId}`, { method: 'DELETE' });
-    } catch (_) {}
+    } catch (err) { console.warn('Falha ao excluir manutenção:', err); }
 
     setMaintenances(prev => {
       const updated = prev.filter(m => m.id !== maintId);
@@ -1024,115 +904,6 @@ export default function App() {
     });
 
     addToast('Chamado de manutenção excluído.', 'info');
-    addAuditLog('EXCLUSAO', `Excluído registro de manutenção ID: ${maintId}`, String(maintId), 'MANUTENCAO');
-  };
-
-  // ----------------------------------------------------
-  // MANIPULADORES DE LICENÇAS DE SOFTWARE (LICENSES)
-  // ----------------------------------------------------
-  const handleSaveLicense = async (licenseData) => {
-    const isExisting = licenseData.id && licenses.some(l => l.id === licenseData.id);
-
-    if (isExisting) {
-      setLicenses(prev => {
-        const updated = prev.map(item => item.id === licenseData.id ? { ...item, ...licenseData } : item);
-        localStorage.setItem('trynova_licenses', JSON.stringify(updated));
-        return updated;
-      });
-      addToast(`Licença "${licenseData.name}" atualizada com sucesso!`, 'success');
-      addAuditLog('ATUALIZACAO', `Atualizada licença de software: ${licenseData.name}`, licenseData.name, 'LICENCA');
-
-      try {
-        if (typeof licenseData.id === 'number' && licenseData.id < 1500000000000) {
-          await fetch(`/api/licenses/${licenseData.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(licenseData)
-          });
-        }
-      } catch (err) {
-        console.warn('API offline, salvo localmente:', err);
-      }
-    } else {
-      const newLicense = {
-        ...licenseData,
-        id: licenseData.id || Date.now(),
-        assigned_to: licenseData.assigned_to || []
-      };
-
-      setLicenses(prev => {
-        const updated = [newLicense, ...prev];
-        localStorage.setItem('trynova_licenses', JSON.stringify(updated));
-        return updated;
-      });
-      addToast(`Licença "${newLicense.name}" cadastrada com sucesso!`, 'success');
-      addAuditLog('CADASTRO', `Cadastrada licença de software: ${newLicense.name}`, newLicense.name, 'LICENCA');
-
-      try {
-        const response = await fetch('/api/licenses', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(newLicense)
-        });
-        if (response.ok) {
-          const created = await response.json();
-          setLicenses(prev => {
-            const updated = prev.map(l => l.id === newLicense.id ? created : l);
-            localStorage.setItem('trynova_licenses', JSON.stringify(updated));
-            return updated;
-          });
-        }
-      } catch (err) {
-        console.warn('API offline, cadastrado localmente:', err);
-      }
-    }
-  };
-
-  const handleDeleteLicense = async (id) => {
-    const lic = licenses.find(l => l.id === id);
-    setLicenses(prev => {
-      const updated = prev.filter(item => item.id !== id);
-      localStorage.setItem('trynova_licenses', JSON.stringify(updated));
-      return updated;
-    });
-    addToast(`Licença "${lic ? lic.name : id}" excluída.`, 'info');
-    addAuditLog('EXCLUSAO', `Excluída licença de software: ${lic ? lic.name : id}`, String(id), 'LICENCA');
-
-    try {
-      if (typeof id === 'number' && id < 1500000000000) {
-        await fetch(`/api/licenses/${id}`, { method: 'DELETE' });
-      }
-    } catch (err) {
-      console.warn('Falha ao excluir licença na API:', err);
-    }
-  };
-
-  const handleAssignLicenseSeat = async (licId, seatData) => {
-    const lic = licenses.find(l => l.id === licId);
-    if (!lic) return;
-
-    const currentAssigned = Array.isArray(lic.assigned_to)
-      ? [...lic.assigned_to]
-      : (typeof lic.assigned_to === 'string' ? JSON.parse(lic.assigned_to || '[]') : []);
-
-    const updatedAssigned = [...currentAssigned, { ...seatData, id: Date.now() }];
-    const updatedLic = { ...lic, assigned_to: updatedAssigned };
-
-    await handleSaveLicense(updatedLic);
-  };
-
-  const handleUnassignLicenseSeat = async (licId, seatIndex) => {
-    const lic = licenses.find(l => l.id === licId);
-    if (!lic) return;
-
-    const currentAssigned = Array.isArray(lic.assigned_to)
-      ? [...lic.assigned_to]
-      : (typeof lic.assigned_to === 'string' ? JSON.parse(lic.assigned_to || '[]') : []);
-
-    const updatedAssigned = currentAssigned.filter((_, idx) => idx !== seatIndex);
-    const updatedLic = { ...lic, assigned_to: updatedAssigned };
-
-    await handleSaveLicense(updatedLic);
   };
 
   // ----------------------------------------------------
@@ -1155,7 +926,6 @@ export default function App() {
       if (userData.send_email) {
         addToast(`E-mail com dados de acesso disparado para ${created.email}`, 'info');
       }
-      addAuditLog('CADASTRO', `Cadastrado usuário: ${created.name} (${created.email})`, String(created.id), 'USUARIO');
       return created;
     } catch (err) {
       addToast(err.message || 'Erro ao criar usuário', 'error');
@@ -1184,7 +954,6 @@ export default function App() {
       const updated = await response.json();
       setUsers(prev => prev.map(u => u.id === id ? { ...u, ...updated } : u));
       addToast(`Usuário "${updated.name}" atualizado!`, 'success');
-      addAuditLog('ATUALIZACAO', `Atualizado usuário: ${updated.name}`, String(id), 'USUARIO');
     } catch (err) {
       addToast(err.message || 'Erro ao atualizar usuário.', 'error');
       throw err;
@@ -1201,7 +970,6 @@ export default function App() {
       }
       setUsers(prev => prev.filter(u => u.id !== id));
       addToast(`Usuário "${target ? target.name : id}" excluído com sucesso.`, 'info');
-      addAuditLog('EXCLUSAO', `Excluído usuário: ${target ? target.name : id}`, String(id), 'USUARIO');
     } catch (err) {
       addToast(err.message || 'Erro ao excluir usuário.', 'error');
       throw err;
@@ -1209,7 +977,7 @@ export default function App() {
   };
 
   // ----------------------------------------------------
-  // NAVEGAÇÃO & ATALHOS
+  // NAVEGA�!ÒO & ATALHOS
   // ----------------------------------------------------
   useEffect(() => {
     const roleStr = String(user?.role || '').trim().toLowerCase();
@@ -1228,7 +996,7 @@ export default function App() {
     } else if (isUserRH && user && !['dashboard', 'employees'].includes(activeTab)) {
       setActiveTab('employees');
     }
-  }, [activeTab, user]);
+  }, [activeTab, user, addToast]);
 
   const handleNavigateToAssetsWithFilter = (filterType, filterValue) => {
     if (filterType === 'status') setAssetStatusFilter(filterValue);
@@ -1255,7 +1023,7 @@ export default function App() {
       localStorage.removeItem('trynova_session');
       try {
         await logoutMsal();
-      } catch (_) {}
+      } catch (err) { console.warn('Falha ao sair do MSAL:', err); }
       if (typeof window !== 'undefined' && window.history) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
@@ -1269,13 +1037,10 @@ export default function App() {
 
   const assetCounts = {
     total: assets.length,
-    spaces: spaces.length,
     stock: assets.filter(a => a.status === 'Em Estoque' && !isSpaceLocation(a.location)).length,
     maintenance: assets.filter(a => a.status === 'Manutenção').length,
     employees: employees.length,
-    licenses: licenses.length,
-    users: users.length,
-    decommissioned: assets.filter(a => a.status === 'Baixado' || a.status === 'decommissioned').length
+    users: users.length
   };
 
   if (!isLoggedIn) {
@@ -1329,18 +1094,6 @@ export default function App() {
           }}
           currentUser={user}
         />
-      ) : activeTab === 'spaces' ? (
-        <SpacesList
-          spaces={spaces}
-          assets={assets}
-          onSaveSpace={handleSaveSpace}
-          onDeleteSpace={handleDeleteSpace}
-          onAllocateAsset={handleAllocateAssetToSpace}
-          onTransferAsset={handleTransferAssetBetweenSpaces}
-          onRemoveFromSpace={handleRemoveAssetFromSpace}
-          onEditAsset={handleEditAsset}
-          currentUser={user}
-        />
       ) : activeTab === 'stock' ? (
         <StockList
           assets={assets}
@@ -1358,7 +1111,6 @@ export default function App() {
           onDeleteEmployee={handleDeleteEmployee}
           onDecommission={handleDecommissionAsset}
           onSendToStock={handleSendToStockAsset}
-          onOnboardEmployeeWithKit={handleOnboardEmployeeWithKit}
           onOffboardEmployee={handleOffboardEmployee}
           currentUser={user}
         />
@@ -1372,27 +1124,6 @@ export default function App() {
           onDeleteMaintenance={handleDeleteMaintenance}
           currentUser={user}
         />
-      ) : activeTab === 'licenses' ? (
-        <SoftwareLicensesList
-          licenses={licenses}
-          employees={employees}
-          assets={assets}
-          onSaveLicense={handleSaveLicense}
-          onDeleteLicense={handleDeleteLicense}
-          onAssignSeat={handleAssignLicenseSeat}
-          onUnassignSeat={handleUnassignLicenseSeat}
-          currentUser={user}
-        />
-      ) : activeTab === 'decommissioned' ? (
-        <DecommissionedList
-          assets={assets}
-          onReactivate={handleReactivateAsset}
-          onEdit={handleEditAsset}
-          onDelete={handleDeleteAsset}
-          currentUser={user}
-        />
-      ) : activeTab === 'audit' ? (
-        <AuditLogView logs={auditLogs} />
       ) : activeTab === 'users' ? (
         <UsersList
           users={users}

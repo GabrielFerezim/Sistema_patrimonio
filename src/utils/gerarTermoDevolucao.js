@@ -51,7 +51,7 @@ export async function gerarTermoDevolucao(employee, returnedAssets = [], offboar
       if (logoImg.complete && logoImg.naturalWidth > 0) {
         doc.addImage(logoImg, 'PNG', MARGIN, 11, 16, 16);
       }
-    } catch (_) {}
+    } catch (err) { console.warn('Logo não carregado:', err); }
 
     // Informações laterais no cabeçalho
     doc.setFont('helvetica', 'bold');

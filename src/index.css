@@ -1,8 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import './styles/theme.css';
 @import './styles/layout.css';
 
-/* Reset Moderno & Estilos Base */
+/* Reset & Base */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -10,12 +10,13 @@
 }
 
 html {
-  font-size: 16px;
+  font-size: 15px;
   scroll-behavior: smooth;
 }
 
 body {
   font-family: var(--font-body);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   color: var(--text-main);
   background-color: var(--bg-app);
   -webkit-font-smoothing: antialiased;
@@ -29,6 +30,7 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 600;
   color: var(--text-main);
   line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
 a {
@@ -41,10 +43,10 @@ a:hover {
   color: var(--primary-hover);
 }
 
-/* Barra de Rolagem Personalizada */
+/* Scrollbar Clean */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -57,21 +59,25 @@ a:hover {
 }
 
 [data-theme='dark'] ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #334155;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
-/* Foco em Inputs */
+/* Form Focus */
 input:focus, select:focus, textarea:focus {
   outline: none;
-  border-color: var(--primary-light);
+  border-color: var(--border-focus);
   box-shadow: 0 0 0 3px var(--primary-glow);
 }
 
 button:focus-visible {
   outline: 2px solid var(--primary-light);
   outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

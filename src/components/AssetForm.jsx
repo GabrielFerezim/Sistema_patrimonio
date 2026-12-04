@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { X } from 'lucide-react';
 
 export default function AssetForm({ asset, onSave, onClose, existingTags = [], employees = [], spaces = [] }) {
   const isEdit = !!asset;
-  
+
   const [formData, setFormData] = useState({
     name: '',
     equipment: 'Notebook',
@@ -14,12 +15,11 @@ export default function AssetForm({ asset, onSave, onClose, existingTags = [], e
     serial_number: '',
     purchase_date: '',
     value: '',
-    notes: '',
+    notes: ''
   });
 
   const [errors, setErrors] = useState({});
 
-  // Setores padrão da empresa combinados com setores dos colaboradores
   const defaultSectors = [
     'Tecnologia da Informação',
     'Recursos Humanos',
@@ -32,10 +32,7 @@ export default function AssetForm({ asset, onSave, onClose, existingTags = [], e
   ];
 
   const dynamicSectors = Array.from(
-    new Set([
-      ...defaultSectors,
-      ...employees.map(e => e.sector).filter(Boolean)
-    ])
+    new Set([...defaultSectors, ...employees.map((e) => e.sector).filter(Boolean)])
   ).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
   useEffect(() => {
@@ -51,36 +48,42 @@ export default function AssetForm({ asset, onSave, onClose, existingTags = [], e
         serial_number: asset.serial_number || '',
         purchase_date: asset.purchase_date || '',
         value: asset.value ? String(asset.value) : '',
-        notes: asset.notes || '',
+        notes: asset.notes || ''
       });
     } else {
-      // Sugestão automática de próxima tag (ex: PAT-007)
       const numericTags = existingTags
-        .map(t => {
+        .map((t) => {
           const match = String(t).match(/\d+/);
           return match ? parseInt(match[0], 10) : 0;
         })
-        .filter(n => !isNaN(n));
+        .filter((n) => !isNaN(n));
       const maxTagNum = numericTags.length > 0 ? Math.max(...numericTags) : existingTags.length;
       const nextTag = `PAT-${String(maxTagNum + 1).padStart(3, '0')}`;
-      setFormData(prev => ({ ...prev, tag: nextTag, location: 'Estoque Central', status: 'Em Estoque' }));
+      setFormData((prev) => ({
+        ...prev,
+        tag: nextTag,
+        location: 'Estoque Central',
+        status: 'Em Estoque'
+      }));
     }
   }, [asset, existingTags]);
 
   const isSpaceLocation = (loc) => {
     if (!loc) return false;
     const cleanLoc = loc.trim().toLowerCase();
-    return cleanLoc !== 'estoque' && cleanLoc !== 'estoque central' &&
-      spaces.some(s => s.name && s.name.trim().toLowerCase() === cleanLoc);
+    return (
+      cleanLoc !== 'estoque' &&
+      cleanLoc !== 'estoque central' &&
+      spaces.some((s) => s.name && s.name.trim().toLowerCase() === cleanLoc)
+    );
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    
-    setFormData(prev => {
+
+    setFormData((prev) => {
       const updated = { ...prev, [name]: value };
-      
-      // Se mudar status para fora de "Em Uso", limpa colaborador e se for para "Em Estoque" volta local para Estoque Central
+
       if (name === 'status') {
         if (value !== 'Em Uso') {
           updated.employee = '';
@@ -90,7 +93,6 @@ export default function AssetForm({ asset, onSave, onClose, existingTags = [], e
         }
       }
 
-      // Se selecionar uma sala/espaço Trynova e estiver em estoque, muda status para "Em Uso"
       if (name === 'location') {
         if (isSpaceLocation(value)) {
           if (updated.status === 'Em Estoque') {
@@ -103,22 +105,21 @@ export default function AssetForm({ asset, onSave, onClose, existingTags = [], e
         }
       }
 
-      // Se selecionar colaborador, define status como "Em Uso" e atualiza localização para o setor do colaborador
       if (name === 'employee' && value.trim() !== '') {
         if (prev.status !== 'Em Uso') {
           updated.status = 'Em Uso';
         }
-        const selectedEmp = employees.find(emp => emp.name === value);
+        const selectedEmp = employees.find((emp) => emp.name === value);
         if (selectedEmp && selectedEmp.sector) {
           updated.location = selectedEmp.sector;
         }
       }
-      
+
       return updated;
     });
 
     if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: '' }));
+      setErrors((prev) => ({ ...prev, [name]: '' }));
     }
   };
 
@@ -126,13 +127,14 @@ export default function AssetForm({ asset, onSave, onClose, existingTags = [], e
     const newErrors = {};
     if (!formData.name.trim()) newErrors.name = 'O nome do patrimônio é obrigatório.';
     if (!formData.equipment.trim()) newErrors.equipment = 'O tipo de equipamento é obrigatório.';
-    
+
     if (!formData.tag.trim()) {
       newErrors.tag = 'A tag/código do patrimônio é obrigatória.';
     } else {
       const cleanTag = formData.tag.trim().toUpperCase();
-      const isDuplicate = existingTags.some(t => 
-        String(t).toUpperCase() === cleanTag && (!isEdit || String(asset.tag).toUpperCase() !== cleanTag)
+      const isDuplicate = existingTags.some(
+        (t) =>
+          String(t).toUpperCase() === cleanTag && (!isEdit || String(asset.tag).toUpperCase() !== cleanTag)
       );
       if (isDuplicate) {
         newErrors.tag = 'Este número de patrimônio já está cadastrado.';
@@ -142,10 +144,9 @@ export default function AssetForm({ asset, onSave, onClose, existingTags = [], e
     if (!formData.location || !formData.location.trim()) {
       newErrors.location = 'Selecione a localização ou setor.';
     }
-    
-    // Só exige colaborador se estiver "Em Uso" e NÃO for uma sala/espaço físico
+
     if (formData.status === 'Em Uso' && !formData.employee.trim() && !isSpaceLocation(formData.location)) {
-      newErrors.employee = 'Defina um colaborador responsável ou aloque o equipamento em uma sala/espaço.';
+      newErrors.employee = 'Defina um colaborador responsável ou aloque em uma sala/espaço.';
     }
 
     setErrors(newErrors);
@@ -157,7 +158,6 @@ export default function AssetForm({ asset, onSave, onClose, existingTags = [], e
     if (validateForm()) {
       const isSpace = isSpaceLocation(formData.location);
       let finalStatus = formData.status;
-      // Equipamentos alocados em salas/espaços Trynova saem do estoque automaticamente
       if (isSpace && finalStatus === 'Em Estoque') {
         finalStatus = 'Em Uso';
       }
@@ -173,224 +173,233 @@ export default function AssetForm({ asset, onSave, onClose, existingTags = [], e
         employee: finalStatus === 'Em Uso' ? (formData.employee ? formData.employee.trim() : null) : null,
         serial_number: formData.serial_number ? formData.serial_number.trim() : null,
         value: formData.value ? parseFloat(formData.value) : null,
-        notes: formData.notes ? formData.notes.trim() : null,
+        notes: formData.notes ? formData.notes.trim() : null
       });
     }
   };
+
+  const errStyle = { fontSize: '0.75rem', color: 'var(--color-danger)' };
 
   return (
     <div className="modal-overlay">
       <div className="modal-content" style={{ maxWidth: '620px' }}>
         <header className="modal-header">
           <div>
-            <h2>{isEdit ? 'Editar Patrimônio' : 'Cadastrar Novo Patrimônio'}</h2>
-            <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            <h3>{isEdit ? 'Editar Patrimônio' : 'Cadastrar Novo Patrimônio'}</h3>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
               Preencha os dados e especificações técnicas do equipamento
             </p>
           </div>
           <button className="modal-close-btn" onClick={onClose} aria-label="Fechar">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
+            <X size={18} />
           </button>
         </header>
 
-        <form onSubmit={handleSubmit} className="modal-form">
-          <div className="form-grid">
-            {/* Tag / Código */}
-            <div className="form-group">
-              <label htmlFor="tag">Nº Patrimônio (Tag) *</label>
-              <input
-                type="text"
-                id="tag"
-                name="tag"
-                value={formData.tag}
-                onChange={handleChange}
-                placeholder="Ex: PAT-001"
-                className={errors.tag ? 'input-error' : ''}
-              />
-              {errors.tag && <span className="error-text">{errors.tag}</span>}
-            </div>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <div className="modal-body">
+            <div className="form-grid">
+              <div className="form-group">
+                <label className="form-label" htmlFor="tag">Nº Patrimônio (Tag) *</label>
+                <input
+                  type="text"
+                  id="tag"
+                  name="tag"
+                  className="form-input"
+                  value={formData.tag}
+                  onChange={handleChange}
+                  placeholder="Ex: PAT-001"
+                />
+                {errors.tag && <span style={errStyle}>{errors.tag}</span>}
+              </div>
 
-            {/* Tipo de Equipamento */}
-            <div className="form-group">
-              <label htmlFor="equipment">Tipo de Equipamento *</label>
-              <select
-                id="equipment"
-                name="equipment"
-                value={formData.equipment}
-                onChange={handleChange}
-                className={errors.equipment ? 'input-error' : ''}
-              >
-                <option value="Notebook">Notebook</option>
-                <option value="Desktop">Desktop (Computador)</option>
-                <option value="Monitor">Monitor</option>
-                <option value="Teclado/Mouse">Teclado / Mouse</option>
-                <option value="Celular/Smartphone">Celular / Smartphone</option>
-                <option value="Cadeira Ergonômica">Cadeira Ergonômica</option>
-                <option value="Impressora">Impressora</option>
-                <option value="Servidor/Rede">Equipamento de Rede / Servidor</option>
-                <option value="Nobreak/Filtro">Nobreak / Estabilizador</option>
-                <option value="Outros">Outros</option>
-              </select>
-              {errors.equipment && <span className="error-text">{errors.equipment}</span>}
-            </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="equipment">Categoria *</label>
+                <select
+                  id="equipment"
+                  name="equipment"
+                  className="form-select"
+                  value={formData.equipment}
+                  onChange={handleChange}
+                >
+                  <option value="Notebook">Notebook</option>
+                  <option value="Desktop">Desktop (Computador)</option>
+                  <option value="Monitor">Monitor</option>
+                  <option value="Teclado/Mouse">Teclado / Mouse</option>
+                  <option value="Celular/Smartphone">Celular / Smartphone</option>
+                  <option value="Cadeira Ergonômica">Cadeira Ergonômica</option>
+                  <option value="Impressora">Impressora</option>
+                  <option value="Servidor/Rede">Equipamento de Rede / Servidor</option>
+                  <option value="Nobreak/Filtro">Nobreak / Estabilizador</option>
+                  <option value="Outros">Outros</option>
+                </select>
+                {errors.equipment && <span style={errStyle}>{errors.equipment}</span>}
+              </div>
 
-            {/* Nome / Modelo */}
-            <div className="form-group full-width">
-              <label htmlFor="name">Nome / Descrição do Equipamento *</label>
-              <input
-                type="text"
-                id="name"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                placeholder="Ex: Dell Latitude 3420 14'' Core i5 16GB"
-                className={errors.name ? 'input-error' : ''}
-              />
-              {errors.name && <span className="error-text">{errors.name}</span>}
-            </div>
+              <div className="form-group full-width">
+                <label className="form-label" htmlFor="name">Nome / Modelo do Equipamento *</label>
+                <input
+                  type="text"
+                  id="name"
+                  name="name"
+                  className="form-input"
+                  value={formData.name}
+                  onChange={handleChange}
+                  placeholder="Ex: Dell Latitude 3420 14'' Core i5 16GB"
+                />
+                {errors.name && <span style={errStyle}>{errors.name}</span>}
+              </div>
 
-            {/* Número de Série */}
-            <div className="form-group">
-              <label htmlFor="serial_number">Número de Série (S/N)</label>
-              <input
-                type="text"
-                id="serial_number"
-                name="serial_number"
-                value={formData.serial_number}
-                onChange={handleChange}
-                placeholder="Ex: BR-DL-3420-XX"
-              />
-            </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="serial_number">Número de Série (S/N)</label>
+                <input
+                  type="text"
+                  id="serial_number"
+                  name="serial_number"
+                  className="form-input"
+                  value={formData.serial_number}
+                  onChange={handleChange}
+                  placeholder="Ex: BR-DL-3420-XX"
+                />
+              </div>
 
-            {/* Localização / Setor */}
-            <div className="form-group">
-              <label htmlFor="location">Localização / Setor *</label>
-              <select
-                id="location"
-                name="location"
-                value={formData.location}
-                onChange={handleChange}
-                className={errors.location ? 'input-error' : ''}
-              >
-                <optgroup label="Armazenamento">
-                  <option value="Estoque Central">Estoque Central</option>
-                </optgroup>
+              <div className="form-group">
+                <label className="form-label" htmlFor="value">Valor Estimado (R$)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  id="value"
+                  name="value"
+                  className="form-input"
+                  value={formData.value}
+                  onChange={handleChange}
+                  placeholder="0.00"
+                />
+              </div>
 
-                {spaces && spaces.length > 0 && (
-                  <optgroup label="Salas e Espaços Trynova">
-                    {spaces.map(s => (
-                      <option key={s.id} value={s.name}>
-                        {s.name} ({s.floor})
+              <div className="form-group">
+                <label className="form-label" htmlFor="location">Localização / Setor *</label>
+                <select
+                  id="location"
+                  name="location"
+                  className="form-select"
+                  value={formData.location}
+                  onChange={handleChange}
+                >
+                  <optgroup label="Armazenamento">
+                    <option value="Estoque Central">Estoque Central</option>
+                  </optgroup>
+
+                  {spaces && spaces.length > 0 && (
+                    <optgroup label="Salas e Espaços Trynova">
+                      {spaces.map((s) => (
+                        <option key={s.id} value={s.name}>
+                          {s.name} ({s.floor})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+
+                  <optgroup label="Setores da Empresa">
+                    {dynamicSectors.map((sec) => (
+                      <option key={sec} value={sec}>
+                        {sec}
                       </option>
                     ))}
                   </optgroup>
-                )}
 
-                <optgroup label="Setores da Empresa">
-                  {dynamicSectors.map(sec => (
-                    <option key={sec} value={sec}>
-                      {sec}
+                  {formData.location &&
+                    formData.location !== 'Estoque Central' &&
+                    !spaces.some((s) => s.name === formData.location) &&
+                    !dynamicSectors.includes(formData.location) && (
+                      <optgroup label="Local Atual">
+                        <option value={formData.location}>{formData.location}</option>
+                      </optgroup>
+                    )}
+                </select>
+                {errors.location && <span style={errStyle}>{errors.location}</span>}
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="status">Status *</label>
+                <select
+                  id="status"
+                  name="status"
+                  className="form-select"
+                  value={formData.status}
+                  onChange={handleChange}
+                >
+                  <option value="Em Estoque">Em Estoque (Disponível)</option>
+                  <option value="Em Uso">Em Uso (Alocado)</option>
+                  <option value="Manutenção">Em Manutenção</option>
+                  <option value="Baixado">Baixado (Inativo)</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Estado de Conservação *</label>
+                <div style={{ display: 'flex', gap: '1.25rem', padding: '0.45rem 0' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', cursor: 'pointer' }}>
+                    <input
+                      type="radio"
+                      name="condition"
+                      value="Novo"
+                      checked={formData.condition === 'Novo'}
+                      onChange={handleChange}
+                    />
+                    <span>Novo</span>
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', cursor: 'pointer' }}>
+                    <input
+                      type="radio"
+                      name="condition"
+                      value="Usado"
+                      checked={formData.condition === 'Usado'}
+                      onChange={handleChange}
+                    />
+                    <span>Usado</span>
+                  </label>
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="employee">
+                  Responsável {formData.status === 'Em Uso' ? '*' : '(Quando Em Uso)'}
+                </label>
+                <select
+                  id="employee"
+                  name="employee"
+                  className="form-select"
+                  value={formData.employee}
+                  onChange={handleChange}
+                  disabled={formData.status !== 'Em Uso'}
+                >
+                  <option value="">
+                    {employees.length === 0 ? 'Nenhum colaborador' : 'Selecione um colaborador...'}
+                  </option>
+                  {employees.map((emp) => (
+                    <option key={emp.id} value={emp.name}>
+                      {emp.name} ({emp.sector})
                     </option>
                   ))}
-                </optgroup>
-
-                {/* Localização personalizada (se houver vinda de dados anteriores) */}
-                {formData.location &&
-                  formData.location !== 'Estoque Central' &&
-                  !spaces.some(s => s.name === formData.location) &&
-                  !dynamicSectors.includes(formData.location) && (
-                    <optgroup label="Local Atual">
-                      <option value={formData.location}>{formData.location}</option>
-                    </optgroup>
-                  )}
-              </select>
-              {errors.location && <span className="error-text">{errors.location}</span>}
-            </div>
-
-            {/* Status */}
-            <div className="form-group">
-              <label htmlFor="status">Status *</label>
-              <select
-                id="status"
-                name="status"
-                value={formData.status}
-                onChange={handleChange}
-              >
-                <option value="Em Estoque">Em Estoque (Disponível)</option>
-                <option value="Em Uso">Em Uso (Com Colaborador)</option>
-                <option value="Manutenção">Em Manutenção</option>
-                <option value="Baixado">Baixado (Inativo)</option>
-              </select>
-            </div>
-
-            {/* Estado de Conservação */}
-            <div className="form-group">
-              <label>Estado de Conservação *</label>
-              <div className="radio-group">
-                <label className="radio-label">
-                  <input
-                    type="radio"
-                    name="condition"
-                    value="Novo"
-                    checked={formData.condition === 'Novo'}
-                    onChange={handleChange}
-                  />
-                  <span>Novo</span>
-                </label>
-                <label className="radio-label">
-                  <input
-                    type="radio"
-                    name="condition"
-                    value="Usado"
-                    checked={formData.condition === 'Usado'}
-                    onChange={handleChange}
-                  />
-                  <span>Usado</span>
-                </label>
+                </select>
+                {errors.employee && <span style={errStyle}>{errors.employee}</span>}
               </div>
-            </div>
 
-            {/* Colaborador Responsável */}
-            <div className="form-group full-width">
-              <label htmlFor="employee" className={formData.status !== 'Em Uso' ? 'disabled-label' : ''}>
-                Colaborador Responsável {formData.status === 'Em Uso' ? '*' : '(Disponível quando Em Uso)'}
-              </label>
-              <select
-                id="employee"
-                name="employee"
-                value={formData.employee}
-                onChange={handleChange}
-                disabled={formData.status !== 'Em Uso'}
-                className={errors.employee ? 'input-error' : ''}
-              >
-                <option value="">{employees.length === 0 ? 'Nenhum colaborador cadastrado' : 'Selecione um colaborador...'}</option>
-                {employees.map(emp => (
-                  <option key={emp.id} value={emp.name}>
-                    {emp.name} ({emp.sector})
-                  </option>
-                ))}
-              </select>
-              {errors.employee && <span className="error-text">{errors.employee}</span>}
-            </div>
-
-            {/* Observações Técnicas */}
-            <div className="form-group full-width">
-              <label htmlFor="notes">Observações / Configuração</label>
-              <textarea
-                id="notes"
-                name="notes"
-                rows="2"
-                value={formData.notes}
-                onChange={handleChange}
-                placeholder="Ex: SSD 512GB, 16GB RAM, carregador original..."
-              ></textarea>
+              <div className="form-group full-width">
+                <label className="form-label" htmlFor="notes">Observações / Especificações</label>
+                <textarea
+                  id="notes"
+                  name="notes"
+                  className="form-textarea"
+                  value={formData.notes}
+                  onChange={handleChange}
+                  placeholder="Ex: SSD 512GB, 16GB RAM, carregador original..."
+                />
+              </div>
             </div>
           </div>
 
-          <footer className="form-footer" style={{ marginTop: '1.5rem' }}>
+          <footer className="modal-footer">
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               Cancelar
             </button>

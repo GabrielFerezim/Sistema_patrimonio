@@ -20,6 +20,7 @@
     "express": "^5.2.1",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
+    "lucide-react": "^1.87.0",
     "nodemailer": "^9.0.5",
     "pg": "^8.21.0",
     "pngjs": "^7.0.0",

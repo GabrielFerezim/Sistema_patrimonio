@@ -193,17 +193,8 @@ async function initDb() {
 
     await client.query(`ALTER TABLE system_users ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(50) DEFAULT 'local';`);
 
-    // Semeia usuário Admin principal com senha criptografada bcrypt se não existir
+    // Auto-migra qualquer senha existente em texto puro para bcrypt
     try {
-      const adminPassHash = await bcrypt.hash('admin123', 10);
-      await client.query(`
-        INSERT INTO system_users (name, email, username, password, role, department, status, invite_sent_at)
-        VALUES 
-          ('Gabriel Ferezin', 'gabriel.ferezin@trynova.com.br', 'admin', $1, 'Administrador', 'Tecnologia da Informação', 'Ativo', NOW())
-        ON CONFLICT (username) DO NOTHING;
-      `, [adminPassHash]);
-
-      // Auto-migra qualquer senha existente em texto puro para bcrypt
       const existingUsers = await client.query('SELECT id, password FROM system_users');
       for (const u of existingUsers.rows) {
         if (u.password && !u.password.startsWith('$2a$') && !u.password.startsWith('$2b$')) {
@@ -1212,20 +1203,15 @@ app.post('/api/auth/entra', async (req, res) => {
       [cleanEmail]
     );
 
-    const isMasterAdmin = cleanEmail === 'gabriel.ferezin@trynova.com.br' || cleanEmail === 'gabriel.ferezim@trynova.com.br';
+    const envAdminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+    const adminCountQuery = await pool.query(
+      "SELECT COUNT(*) FROM system_users WHERE role = 'Administrador' AND status = 'Ativo'"
+    );
+    const existingAdminCount = parseInt(adminCountQuery.rows[0]?.count || '0', 10);
+    const isFirstOrConfiguredAdmin = (envAdminEmail && cleanEmail === envAdminEmail) || existingAdminCount === 0;
 
     if (userQuery.rows.length > 0) {
       let user = userQuery.rows[0];
-
-      // Se for o administrador principal, garante status Ativo e Administrador
-      if (isMasterAdmin && (user.status !== 'Ativo' || user.role !== 'Administrador')) {
-        await pool.query(
-          "UPDATE system_users SET status = 'Ativo', role = 'Administrador' WHERE id = $1",
-          [user.id]
-        );
-        user.status = 'Ativo';
-        user.role = 'Administrador';
-      }
 
       // Se estiver aguardando aprovação do Administrador
       if (user.status === 'Pendente') {
@@ -1257,7 +1243,7 @@ app.post('/api/auth/entra', async (req, res) => {
       const { password: _, ...userSafe } = user;
       return res.json({
         ...userSafe,
-        status: 'Ativo',
+        status: user.status || 'Ativo',
         auth_provider: 'microsoft',
         last_login: new Date().toISOString()
       });
@@ -1271,10 +1257,10 @@ app.post('/api/auth/entra', async (req, res) => {
         finalUsername = `${cleanUsername}_${Math.floor(100 + Math.random() * 900)}`;
       }
 
-      // Se for o administrador principal, cadastra como Administrador e Ativo
-      const initialRole = isMasterAdmin ? 'Administrador' : 'Visualizador';
-      const initialDept = isMasterAdmin ? 'Tecnologia da Informação' : 'Geral';
-      const initialStatus = isMasterAdmin ? 'Ativo' : 'Pendente';
+      // Se for o primeiro usuário do sistema ou o admin configurado no .env, cadastra como Administrador e Ativo
+      const initialRole = isFirstOrConfiguredAdmin ? 'Administrador' : 'Visualizador';
+      const initialDept = isFirstOrConfiguredAdmin ? 'Tecnologia da Informação' : 'Geral';
+      const initialStatus = isFirstOrConfiguredAdmin ? 'Ativo' : 'Pendente';
 
       const insertResult = await pool.query(`
         INSERT INTO system_users (name, email, username, password, role, department, status, auth_provider, last_login)
@@ -1284,7 +1270,7 @@ app.post('/api/auth/entra', async (req, res) => {
 
       const newUser = insertResult.rows[0];
 
-      if (isMasterAdmin) {
+      if (isFirstOrConfiguredAdmin) {
         try {
           await pool.query(`
             INSERT INTO audit_logs (action_type, description, entity_type, entity_id, user_name)
@@ -1465,6 +1451,18 @@ app.put('/api/users/:id', async (req, res) => {
   const { name, email, username, password, role, department, status } = req.body;
 
   try {
+    if (status === 'Inativo' || (role && role !== 'Administrador')) {
+      const currentCheck = await pool.query('SELECT role, status FROM system_users WHERE id = $1', [id]);
+      if (currentCheck.rows[0]?.role === 'Administrador' && currentCheck.rows[0]?.status === 'Ativo') {
+        const adminCount = await pool.query(
+          "SELECT COUNT(*) FROM system_users WHERE role = 'Administrador' AND status = 'Ativo' AND id != $1",
+          [id]
+        );
+        if (parseInt(adminCount.rows[0]?.count || '0', 10) === 0) {
+          return res.status(400).json({ error: 'Não é permitido desativar ou alterar o perfil do único Administrador ativo do sistema.' });
+        }
+      }
+    }
     let query = `
       UPDATE system_users
       SET name = COALESCE($1, name),
@@ -1521,8 +1519,14 @@ app.delete('/api/users/:id', async (req, res) => {
     }
 
     const user = userRes.rows[0];
-    if (user.username === 'admin' || user.email === 'gabriel.ferezim@trynova.com.br') {
-      return res.status(400).json({ error: 'O Administrador principal do sistema não pode ser excluído.' });
+    if (user.role === 'Administrador') {
+      const adminCountRes = await pool.query(
+        "SELECT COUNT(*) FROM system_users WHERE role = 'Administrador' AND status = 'Ativo' AND id != $1",
+        [id]
+      );
+      if (parseInt(adminCountRes.rows[0]?.count || '0', 10) === 0) {
+        return res.status(400).json({ error: 'Não é permitido excluir o único Administrador ativo do sistema.' });
+      }
     }
 
     await pool.query('DELETE FROM system_users WHERE id = $1', [id]);

@@ -57,7 +57,7 @@ export async function gerarFichaManutencao(ticket, asset = null) {
       if (logoImg.complete && logoImg.naturalWidth > 0) {
         doc.addImage(logoImg, 'PNG', MARGIN, 10, 15, 15);
       }
-    } catch (_) { }
+    } catch (err) { console.warn('Logo não carregado:', err); }
 
     // Título Principal
     doc.setFont('helvetica', 'bold');

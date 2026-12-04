@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Eye, EyeOff, AlertCircle, Lock, User } from 'lucide-react';
 import { loginWithMicrosoftRedirect, initializeMsal } from '../services/authConfig';
 
 export default function Login({ onLoginSuccess }) {
@@ -10,10 +11,8 @@ export default function Login({ onLoginSuccess }) {
   const [isMicrosoftLoading, setIsMicrosoftLoading] = useState(false);
   const [entraNotice, setEntraNotice] = useState('');
 
-  // Trava para evitar disparos duplicados em React StrictMode
   const hasProcessedRef = useRef(false);
 
-  // Processa o retorno do redirecionamento da Microsoft na MESMA ABA
   useEffect(() => {
     if (hasProcessedRef.current) return;
 
@@ -28,7 +27,6 @@ export default function Login({ onLoginSuccess }) {
           setError('');
           setEntraNotice('');
 
-          // Limpa a URL imediatamente (remove #code=... ou ?code=...)
           if (typeof window !== 'undefined' && window.history) {
             window.history.replaceState({}, document.title, window.location.pathname);
           }
@@ -60,7 +58,7 @@ export default function Login({ onLoginSuccess }) {
           try {
             data = JSON.parse(text);
           } catch (_) {
-            throw new Error('O servidor backend não respondeu com dados válidos. Certifique-se de que a API na porta 3001 está ativa.');
+            throw new Error('O servidor backend não respondeu com dados válidos. Certifique-se de que a API está ativa.');
           }
 
           if (!res.ok) {
@@ -85,7 +83,6 @@ export default function Login({ onLoginSuccess }) {
     processRedirect();
   }, [onLoginSuccess]);
 
-  // Dispara o redirecionamento para a Microsoft na MESMA ABA
   const handleMicrosoftLogin = async () => {
     setIsMicrosoftLoading(true);
     setError('');
@@ -102,7 +99,7 @@ export default function Login({ onLoginSuccess }) {
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     if (!username.trim() || !password.trim()) {
-      setError('Por favor, informe seu usuário ou e-mail e sua senha de acesso.');
+      setError('Informe seu usuário/e-mail e senha de acesso.');
       return;
     }
 
@@ -132,80 +129,61 @@ export default function Login({ onLoginSuccess }) {
   };
 
   return (
-    <div className="login-page">
-      <div className="bg-circle bg-circle-1"></div>
-      <div className="bg-circle bg-circle-2"></div>
-
-      <div className="login-card">
-        <div className="login-header">
-          <div className="login-logo-container">
-            <img
-              src="/trynova_logo.png"
-              alt="Trynova"
-              style={{ maxHeight: '44px', maxWidth: '240px', objectFit: 'contain' }}
-              onError={(e) => {
-                e.target.style.display = 'none';
-              }}
-            />
+    <div className="login-page-wrapper">
+      <div className="login-card-clean">
+        <div className="login-brand-header">
+          <img
+            src="/trynova_logo.png"
+            alt="Trynova"
+            onError={(e) => { e.target.style.display = 'none'; }}
+          />
+          <div>
+            <h1>Patrimônio & Estoque</h1>
+            <p>Acesse o painel corporativo de gestão de ativos</p>
           </div>
-          <p className="login-subtitle">Sistema de Gestão & Controle de Patrimônio</p>
         </div>
 
-        {/* ALERTA DE STATUS / APROVAÇÃO PENDENTE DO ENTRA ID */}
         {entraNotice && (
-          <div className="login-entra-notice" role="status">
-            <div className="entra-notice-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="12" />
-                <line x1="12" y1="16" x2="12.01" y2="16" />
-              </svg>
+          <div className="login-notice-box" role="status">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+              <div>
+                <strong style={{ display: 'block', marginBottom: '0.2rem' }}>Aguardando Aprovação</strong>
+                <span>{entraNotice}</span>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1 }}
+                onClick={() => setEntraNotice('')}
+              >
+                &times;
+              </button>
             </div>
-            <div className="entra-notice-content">
-              <strong>Aguardando Aprovação de Acesso</strong>
-              <p>{entraNotice}</p>
-            </div>
-            <button
-              type="button"
-              className="entra-notice-close"
-              onClick={() => setEntraNotice('')}
-              title="Fechar"
-            >
-              &times;
-            </button>
           </div>
         )}
 
         {error && (
-          <div className="login-error-alert" role="alert">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
+          <div className="login-error-box" role="alert" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <AlertCircle size={16} style={{ flexShrink: 0 }} />
             <span>{error}</span>
           </div>
         )}
 
-        {/* BOTÃO OFICIAL MICROSOFT ENTRA ID */}
         <button
           type="button"
-          className="microsoft-sso-btn"
+          className="btn-microsoft-sso"
           onClick={handleMicrosoftLogin}
           disabled={isLoading || isMicrosoftLoading}
         >
           {isMicrosoftLoading ? (
-            <>
-              <span className="login-spinner" style={{ borderColor: '#0078d4', borderTopColor: 'transparent', width: '18px', height: '18px' }}></span>
-              <span>Conectando com a Microsoft...</span>
-            </>
+            <span>Conectando com a Microsoft...</span>
           ) : (
             <>
-              <svg width="20" height="20" viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ flexShrink: 0 }}>
-                <rect width="10.5" height="10.5" fill="#F25022"/>
-                <rect x="12.5" width="10.5" height="10.5" fill="#7FBA00"/>
-                <rect y="12.5" width="10.5" height="10.5" fill="#00A4EF"/>
-                <rect x="12.5" y="12.5" width="10.5" height="10.5" fill="#FFB900"/>
+              <svg width="18" height="18" viewBox="0 0 23 23" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect width="10.5" height="10.5" fill="#F25022" />
+                <rect x="12.5" width="10.5" height="10.5" fill="#7FBA00" />
+                <rect y="12.5" width="10.5" height="10.5" fill="#00A4EF" />
+                <rect x="12.5" y="12.5" width="10.5" height="10.5" fill="#FFB900" />
               </svg>
               <span>Entrar com Microsoft Entra ID</span>
             </>
@@ -213,39 +191,37 @@ export default function Login({ onLoginSuccess }) {
         </button>
 
         <div className="login-divider">
-          <span>ou entre com usuário e senha</span>
+          <span>ou com usuário e senha</span>
         </div>
 
-        <form className="login-form" onSubmit={handleLoginSubmit}>
-          <div className="login-form-group">
-            <label htmlFor="username">Usuário ou E-mail</label>
-            <div className="input-wrapper">
-              <svg className="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
+        <form className="login-form-clean" onSubmit={handleLoginSubmit}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="username">Usuário ou E-mail</label>
+            <div style={{ position: 'relative' }}>
+              <User size={16} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)' }} />
               <input
                 id="username"
                 type="text"
+                className="form-input"
+                style={{ paddingLeft: '2.25rem' }}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Seu usuário ou e-mail"
+                placeholder="usuario@trynova.com.br"
                 required
                 autoComplete="username"
               />
             </div>
           </div>
 
-          <div className="login-form-group">
-            <label htmlFor="password">Senha de Acesso</label>
-            <div className="input-wrapper">
-              <svg className="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
+          <div className="form-group">
+            <label className="form-label" htmlFor="password">Senha</label>
+            <div style={{ position: 'relative' }}>
+              <Lock size={16} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-light)' }} />
               <input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
+                className="form-input"
+                style={{ paddingLeft: '2.25rem', paddingRight: '2.4rem' }}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Digite sua senha"
@@ -254,35 +230,32 @@ export default function Login({ onLoginSuccess }) {
               />
               <button
                 type="button"
-                className="password-toggle-btn"
                 onClick={() => setShowPassword(!showPassword)}
-                title={showPassword ? 'Ocultar Senha' : 'Ver Senha'}
+                title={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                style={{
+                  position: 'absolute',
+                  right: '0.6rem',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--text-light)',
+                  cursor: 'pointer',
+                  display: 'flex'
+                }}
               >
-                {showPassword ? (
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                ) : (
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                )}
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
           </div>
 
           <button
             type="submit"
-            className="login-btn"
+            className="btn btn-primary"
+            style={{ width: '100%', padding: '0.65rem 1rem', marginTop: '0.25rem' }}
             disabled={isLoading || isMicrosoftLoading}
           >
-            {isLoading ? (
-              <span className="login-spinner"></span>
-            ) : (
-              'Acessar Sistema'
-            )}
+            {isLoading ? 'Autenticando...' : 'Acessar Sistema'}
           </button>
         </form>
       </div>

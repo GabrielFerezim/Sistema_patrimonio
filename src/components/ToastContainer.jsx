@@ -1,55 +1,52 @@
 import React from 'react';
+import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 
 export default function ToastContainer({ toasts = [], onDismiss }) {
   if (!toasts || toasts.length === 0) return null;
 
   return (
     <div className="toast-container" aria-live="polite" aria-atomic="true">
-      {toasts.map(toast => {
-        const type = toast.type || 'info'; // success, error, warning, info
-        
+      {toasts.map((toast) => {
+        const type = toast.type || 'info';
+
+        const iconMap = {
+          success: <CheckCircle2 size={18} style={{ color: 'var(--color-success)' }} />,
+          error: <XCircle size={18} style={{ color: 'var(--color-danger)' }} />,
+          warning: <AlertTriangle size={18} style={{ color: 'var(--color-warning)' }} />,
+          info: <Info size={18} style={{ color: 'var(--color-info)' }} />
+        };
+
         return (
-          <div key={toast.id} className={`toast-notification toast-${type}`}>
-            <div className="toast-icon">
-              {type === 'success' && (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <path d="M20 6L9 17l-5-5" />
-                </svg>
-              )}
-              {type === 'error' && (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="15" y1="9" x2="9" y2="15" />
-                  <line x1="9" y1="9" x2="15" y2="15" />
-                </svg>
-              )}
-              {type === 'warning' && (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                  <line x1="12" y1="9" x2="12" y2="13" />
-                  <line x1="12" y1="17" x2="12.01" y2="17" />
-                </svg>
-              )}
-              {type === 'info' && (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="16" x2="12" y2="12" />
-                  <line x1="12" y1="8" x2="12.01" y2="8" />
-                </svg>
-              )}
+          <div key={toast.id} className={`toast-item toast-${type}`}>
+            <div style={{ flexShrink: 0, marginTop: '1px' }}>
+              {iconMap[type] || iconMap.info}
             </div>
 
-            <div className="toast-content">
-              {toast.title && <h5 className="toast-title">{toast.title}</h5>}
-              <p className="toast-message">{toast.message}</p>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {toast.title && (
+                <h5 style={{ fontSize: '0.84rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '2px' }}>
+                  {toast.title}
+                </h5>
+              )}
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-medium)', margin: 0 }}>
+                {toast.message}
+              </p>
             </div>
 
-            <button 
-              className="toast-close-btn" 
+            <button
+              type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Fechar notificação"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--text-light)',
+                cursor: 'pointer',
+                padding: '2px',
+                display: 'flex'
+              }}
             >
-              &times;
+              <X size={15} />
             </button>
           </div>
         );

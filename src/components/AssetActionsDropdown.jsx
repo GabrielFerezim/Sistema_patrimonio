@@ -1,5 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  MoreHorizontal,
+  Pencil,
+  Layers,
+  Wrench,
+  FileText,
+  RotateCcw,
+  ArchiveX,
+  Trash2
+} from 'lucide-react';
 import { gerarFichaManutencao } from '../utils/gerarFichaManutencao';
 
 export default function AssetActionsDropdown({
@@ -13,10 +23,8 @@ export default function AssetActionsDropdown({
   userRole = 'Administrador'
 }) {
   const roleStr = String(userRole || '').trim().toLowerCase();
-  if (roleStr.includes('visualizador') || roleStr === 'viewer') {
-    return <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Somente Leitura</span>;
-  }
-  const isAdmin = userRole === 'Administrador';
+  const isReadOnly = roleStr.includes('visualizador') || roleStr === 'viewer';
+  const isAdmin = roleStr.includes('administrador') || roleStr === 'admin';
   const [open, setOpen] = useState(false);
   const [dropdownStyle, setDropdownStyle] = useState({});
   const containerRef = useRef(null);
@@ -24,10 +32,13 @@ export default function AssetActionsDropdown({
   const menuRef = useRef(null);
 
   useEffect(() => {
+    if (isReadOnly) return;
     const handleClickOutside = (e) => {
       if (
-        containerRef.current && !containerRef.current.contains(e.target) &&
-        menuRef.current && !menuRef.current.contains(e.target)
+        containerRef.current &&
+        !containerRef.current.contains(e.target) &&
+        menuRef.current &&
+        !menuRef.current.contains(e.target)
       ) {
         setOpen(false);
       }
@@ -42,7 +53,11 @@ export default function AssetActionsDropdown({
       document.removeEventListener('mousedown', handleClickOutside);
       window.removeEventListener('scroll', handleScroll, true);
     };
-  }, [open]);
+  }, [open, isReadOnly]);
+
+  if (isReadOnly) {
+    return <span style={{ fontSize: '0.75rem', color: 'var(--text-light)' }}>Somente leitura</span>;
+  }
 
   const toggleDropdown = (e) => {
     e.stopPropagation();
@@ -52,7 +67,7 @@ export default function AssetActionsDropdown({
       const spaceBelow = window.innerHeight - rect.bottom;
       const openUpwards = spaceBelow < 260 && rect.top > 260;
 
-      let top = openUpwards ? rect.top - 8 : rect.bottom + 6;
+      const top = openUpwards ? rect.top - 8 : rect.bottom + 6;
       let right = window.innerWidth - rect.right;
 
       if (right + menuWidth > window.innerWidth) {
@@ -64,10 +79,10 @@ export default function AssetActionsDropdown({
         top: openUpwards ? 'auto' : `${top}px`,
         bottom: openUpwards ? `${window.innerHeight - rect.top + 6}px` : 'auto',
         right: `${Math.max(12, right)}px`,
-        zIndex: 99999,
+        zIndex: 99999
       });
     }
-    setOpen(prev => !prev);
+    setOpen((prev) => !prev);
   };
 
   const isDecommissioned = asset.status === 'Baixado' || asset.status === 'decommissioned';
@@ -75,154 +90,144 @@ export default function AssetActionsDropdown({
   const isInMaintenance = asset.status === 'Manutenção';
 
   return (
-    <div className="asset-actions-dropdown" ref={containerRef}>
+    <div style={{ position: 'relative', display: 'inline-block' }} ref={containerRef}>
       <button
         ref={buttonRef}
         type="button"
-        className={`btn-table-actions ${open ? 'active' : ''}`}
+        className="actions-dropdown-btn"
         onClick={toggleDropdown}
-        title="Opções do Patrimônio"
+        title="Mais ações"
         aria-expanded={open}
       >
-        <span className="btn-table-actions-text">Ações</span>
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
+        <MoreHorizontal size={15} />
       </button>
 
-      {open && createPortal(
-        <div className="asset-dropdown-menu" style={dropdownStyle} ref={menuRef} onClick={(e) => e.stopPropagation()}>
-          <div className="asset-dropdown-header">
-            <span className="asset-dropdown-tag">#{asset.tag}</span>
-            <span className="asset-dropdown-status">{asset.status}</span>
-          </div>
+      {open &&
+        createPortal(
+          <div
+            className="actions-dropdown-portal"
+            style={dropdownStyle}
+            ref={menuRef}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                padding: '0.4rem 0.65rem',
+                borderBottom: '1px solid var(--border-color)',
+                marginBottom: '0.25rem',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                fontSize: '0.74rem'
+              }}
+            >
+              <strong style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-main)' }}>
+                #{asset.tag}
+              </strong>
+              <span style={{ color: 'var(--text-muted)' }}>{asset.status}</span>
+            </div>
 
-          <ul className="asset-dropdown-list">
-            {/* 1. Editar */}
             {onEdit && (
-              <li
-                className="asset-dropdown-item"
+              <button
+                type="button"
+                className="actions-dropdown-item"
                 onClick={() => {
                   setOpen(false);
                   onEdit(asset);
                 }}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                  <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                </svg>
+                <Pencil size={14} />
                 <span>Editar Dados</span>
-              </li>
+              </button>
             )}
 
-            {/* 3. Devolver ao Estoque (se em uso) */}
             {isInUse && onSendToStock && (
-              <li
-                className="asset-dropdown-item"
+              <button
+                type="button"
+                className="actions-dropdown-item"
                 onClick={() => {
                   setOpen(false);
                   onSendToStock(asset.id);
                 }}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                  <polyline points="2 17 12 22 22 17" />
-                  <polyline points="2 12 12 17 22 12" />
-                </svg>
+                <Layers size={14} />
                 <span>Devolver ao Estoque</span>
-              </li>
+              </button>
             )}
 
-            {/* 5. Enviar para Manutenção */}
             {!isInMaintenance && !isDecommissioned && onSendToMaintenance && (
-              <li
-                className="asset-dropdown-item"
+              <button
+                type="button"
+                className="actions-dropdown-item"
                 onClick={() => {
                   setOpen(false);
                   onSendToMaintenance(asset);
                 }}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-                </svg>
-                <span>Enviar p/ Reparo</span>
-              </li>
+                <Wrench size={14} />
+                <span>Enviar p/ Manutenção</span>
+              </button>
             )}
 
-            {/* 5.1 Ficha Técnica de Manutenção / OS */}
-            <li
-              className="asset-dropdown-item"
+            <button
+              type="button"
+              className="actions-dropdown-item"
               onClick={() => {
                 setOpen(false);
                 gerarFichaManutencao(null, asset);
               }}
-              title="Gerar Ficha Técnica / OS em PDF para o técnico"
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-                <line x1="16" y1="13" x2="8" y2="13"></line>
-                <line x1="16" y1="17" x2="8" y2="17"></line>
-              </svg>
+              <FileText size={14} />
               <span>Ficha Técnica / OS</span>
-            </li>
+            </button>
 
-            {/* 6. Reativar patrimônio (caso esteja baixado) */}
             {isDecommissioned && onReactivate && (
-              <li
-                className="asset-dropdown-item item-reactivate"
+              <button
+                type="button"
+                className="actions-dropdown-item"
                 onClick={() => {
                   setOpen(false);
                   onReactivate(asset.id);
                 }}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="1 4 1 10 7 10" />
-                  <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
-                </svg>
+                <RotateCcw size={14} />
                 <span>Reativar no Estoque</span>
-              </li>
+              </button>
             )}
 
-            <div className="asset-dropdown-divider"></div>
+            <div className="actions-dropdown-divider" />
 
-            {/* 7. Dar Baixa */}
             {!isDecommissioned && onDecommission && (
-              <li
-                className="asset-dropdown-item item-decommission"
+              <button
+                type="button"
+                className="actions-dropdown-item"
+                style={{ color: 'var(--color-warning)' }}
                 onClick={() => {
                   setOpen(false);
                   onDecommission(asset);
                 }}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="8" y1="12" x2="16" y2="12" />
-                </svg>
+                <ArchiveX size={14} />
                 <span>Dar Baixa (Inativar)</span>
-              </li>
+              </button>
             )}
 
-            {/* 8. Excluir (Apenas Administrador) */}
             {isAdmin && onDelete && (
-              <li
-                className="asset-dropdown-item item-delete"
+              <button
+                type="button"
+                className="actions-dropdown-item danger"
                 onClick={() => {
                   setOpen(false);
                   onDelete(asset);
                 }}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                </svg>
+                <Trash2 size={14} />
                 <span>Excluir Patrimônio</span>
-              </li>
+              </button>
             )}
-          </ul>
-        </div>,
-        document.body
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
